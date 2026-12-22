@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prisma · Apaga las luces</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#11101c;color:#faf5ef;font:16px system-ui,sans-serif;min-height:100vh;background-image:radial-gradient(ellipse at 75% 45%,#33254c,transparent 49%)}
+header,main,footer{width:min(1000px,90%);margin:auto}header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:8px}header{padding:26px 0;border-bottom:1px solid #ffffff24}strong{font-size:24px;letter-spacing:-1px}strong i{display:inline-block;width:25px;height:23px;clip-path:polygon(50% 0,100% 100%,0 100%);background:linear-gradient(65deg,#ff947e 35%,#ffe692 35% 60%,#bb99ff 60%);margin-right:8px}
+main{display:grid;grid-template-columns:1fr 1fr;gap:8%;align-items:center;padding:clamp(40px,9vh,110px) 0}
+h1{font-size:clamp(54px,7vw,90px);letter-spacing:-.075em;line-height:.98;margin:22px 0}em{font-family:Georgia,serif;font-weight:400;color:#ffd682}p{color:#c3bdd2;line-height:1.65;max-width:360px}small,footer{font:12px monospace;letter-spacing:1.6px;text-transform:uppercase;color:#bda6ff}button{font:inherit;font-weight:600;cursor:pointer;color:inherit;background:#ffffff09;border:1px solid #ffffff30;border-radius:30px;padding:11px 18px}button:hover{background:#ffffff20}button:focus-visible{outline:3px solid white;outline-offset:3px}button:disabled{opacity:.45;cursor:default}#levels{display:flex;gap:7px;margin-top:28px}button[aria-pressed=true]{background:#d1bcff;color:#201630}
+article{background:#1a1728;border:1px solid #ffffff26;border-radius:30px;padding:clamp(16px,3vw,30px);box-shadow:0 28px 70px #0004}.row{font-size:14px}#board{display:grid;gap:9px;margin:22px 0;aspect-ratio:1}#board button{border-radius:18%;padding:0;background:#302c44;color:#827699;border:1px solid #413c58;font-size:24px;transition:background .15s,transform .15s}#board button.on{background:linear-gradient(145deg,#ffe9a6,#ffae67);color:#7b411e;box-shadow:0 0 20px #ffbd6326,inset 0 2px #fff8}#board button:hover{transform:scale(.95)}#board button.hint{outline:3px dashed #fff;outline-offset:-6px}#message{min-height:24px;font-size:14px;color:#ffe196;margin:12px 0 0;text-align:center}footer{padding:22px 0;border-top:1px solid #ffffff1c;font-size:10px;color:#a29ab8}#next{background:#ffda88;color:#211630}
+@media(max-width:740px){main{display:block;max-width:440px;padding:28px 0}article{margin-top:25px}h1{font-size:46px;margin:10px 0}br{display:none}p{margin:8px 0}#levels{margin-top:16px}header{padding:16px 0}button{padding:10px 13px}footer{letter-spacing:.6px}}
+</style>
+<header><strong><i></i>Prisma</strong><button id="fresh">Nuevo tablero ↗</button></header>
+<main><section><small>✦ &nbsp; Juego de lógica</small>
+<h1>Apaga <br>las <em>luces.</em></h1>
+<p>Cada toque cambia la casilla que eliges y las de arriba, abajo, izquierda y derecha. Apaga todas las estrellas para ganar.</p>
+<div id="levels" aria-label="Tamaño del tablero"></div></section>
+<article><div class="row"><small id="size"></small><span id="count"></span></div>
+<div id="board" aria-label="Luces"></div>
+<div class="row"><button id="reset">↺ Reiniciar</button><button id="undo">Deshacer</button><button id="hint">Pista ✧</button><button hidden id="next">Otro →</button></div>
+<div id="message" role="status"></div></article></main>
+<footer><span>Prisma / 01</span><span>Diseño y código · Nilo Vega</span></footer>
+<script>
+const $=id=>document.getElementById(id)
+let n,lights,solution,initial,historyMoves
+function toggle(i){
+ solution[i]=!solution[i]
+ for(let j=0;j<n*n;j++){
+  if(Math.abs(i%n-j%n)+Math.abs(Math.floor(i/n)-Math.floor(j/n))<=1) lights[j]=!lights[j]
+ }
+}
+function start(k){
+ n=k
+ do{
+  lights=Array(n*n).fill(false)
+  solution=lights.slice()
+  for(let i=0;i<n*n;i++)if(Math.random()<.42)toggle(i)
+ }while(!lights.some(Boolean))
+ initial=[lights.slice(),solution.slice()]
+ $('board').replaceChildren()
+ $('board').style.gridTemplateColumns='repeat('+n+',1fr)'
+ for(let i=0;i<n*n;i++){
+  const b=document.createElement('button')
+  b.onclick=()=>{if(lights.some(Boolean)){toggle(i);historyMoves.push(i);draw()}}
+  $('board').append(b)
+ }
+ for(const b of $('levels').children)b.setAttribute('aria-pressed',b.value==n)
+ $('size').textContent='Tablero '+n+' × '+n
+ resetGame()
+}
+function resetGame(){[lights,solution]=initial.map(a=>a.slice());historyMoves=[];draw()}
+function draw(){
+ const won=!lights.some(Boolean)
+ lights.forEach((lit,i)=>{
+  const b=$('board').children[i]
+  b.className=lit?'on':''
+  b.textContent=lit?'✦':'·'
+  b.setAttribute('aria-label','Fila '+(1+Math.floor(i/n))+', columna '+(i%n+1)+(lit?', encendida':', apagada'))
+ })
+ $('count').textContent='Movimientos · '+historyMoves.length
+ $('message').textContent=won?'¡Lo lograste! Todas las luces están apagadas.':''
+ $('undo').disabled=!historyMoves.length
+ $('hint').hidden=won
+ $('next').hidden=!won
+}
+for(const k of [3,4,5]){
+ const b=document.createElement('button')
+ b.value=k;b.textContent=k+' × '+k;b.onclick=()=>start(k);$('levels').append(b)
+}
+$('reset').onclick=resetGame
+$('undo').onclick=()=>{if(historyMoves.length){toggle(historyMoves.pop());draw()}}
+$('hint').onclick=()=>{
+ const i=solution.indexOf(true)
+ if(i<0)return
+ $('board').children[i].classList.add('hint')
+ $('message').textContent='Prueba la fila '+(Math.floor(i/n)+1)+', columna '+(i%n+1)+'.'
+}
+$('fresh').onclick=$('next').onclick=()=>start(n)
+start(4)
+</script>
+</html>
